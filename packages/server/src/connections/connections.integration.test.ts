@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { loadConfig, type AppConfig } from '@watchmuse/core';
 import type { FastifyInstance } from 'fastify';
 import { createDb, type Db } from '../db/client.js';
-import { connections } from '../db/schema.js';
+import { candidatePools, connections, historyRows, nlCatalogCache, users } from '../db/schema.js';
 import type { Mailer } from '../mail/mailer.js';
 import { buildApp } from '../app.js';
 
@@ -212,5 +212,46 @@ describe('connections', () => {
     const pmdb = list.find((c) => c.provider === 'pmdb')!;
     const del = await authed({ method: 'DELETE', url: `/api/connections/${pmdb.id}` });
     expect(del.json()).toEqual({ status: 'removed' });
+  });
+
+  it('clears the cached picks when an account is disconnected', async () => {
+    await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      payload: { email: 'd@e.com', username: 'dave', password: 'correcthorse' },
+    });
+    const idOf = async (username: string) =>
+      (await db.orm.select({ id: users.id }).from(users).where(eq(users.username, username)))[0]!
+        .id;
+    const [carol, dave] = [await idOf('carol'), await idOf('dave')];
+    const later = new Date(Date.now() + 3_600_000);
+    const catalog = (
+      await authed({ method: 'POST', url: '/api/catalogs', payload: { name: 'Picks', filter: {} } })
+    ).json() as { id: string };
+    for (const userId of [carol, dave]) {
+      await db.orm
+        .insert(candidatePools)
+        .values({ userId, payload: '[]', historyHash: 'h', expiresAt: later });
+    }
+    await db.orm.insert(historyRows).values({ userId: carol, payload: '{}', expiresAt: later });
+    await db.orm
+      .insert(nlCatalogCache)
+      .values({ catalogId: catalog.id, payload: '[]', poolHash: 'h', expiresAt: later });
+
+    const list = (await authed({ method: 'GET', url: '/api/connections' })).json() as Array<{
+      id: string;
+      provider: string;
+    }>;
+    const mdblist = list.find((c) => c.provider === 'mdblist')!;
+    await authed({ method: 'DELETE', url: `/api/connections/${mdblist.id}` });
+
+    const pools = await db.orm.select({ userId: candidatePools.userId }).from(candidatePools);
+    expect(pools.map((p) => p.userId)).toEqual([dave]);
+    expect(await db.orm.select().from(historyRows).where(eq(historyRows.userId, carol))).toEqual(
+      [],
+    );
+    expect(
+      await db.orm.select().from(nlCatalogCache).where(eq(nlCatalogCache.catalogId, catalog.id)),
+    ).toEqual([]);
   });
 });

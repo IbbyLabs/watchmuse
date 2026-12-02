@@ -1,9 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { SecretBox } from '@watchmuse/core';
 import type { ProviderId } from '@watchmuse/core';
 import type { Db } from '../db/client.js';
-import { connections, type Connection } from '../db/schema.js';
+import {
+  candidatePools,
+  catalogs,
+  connections,
+  historyRows,
+  nlCatalogCache,
+  type Connection,
+} from '../db/schema.js';
 
 export interface TraktCreds {
   kind: 'trakt';
@@ -150,6 +157,18 @@ export class ConnectionStore {
       .limit(1);
     if (!row) return false;
     await this.db.orm.delete(connections).where(eq(connections.id, id));
+    await this.clearPicks(userId);
     return true;
+  }
+
+  /** Drops a user's cached picks so the next read rebuilds without the removed account. */
+  private async clearPicks(userId: string): Promise<void> {
+    await this.db.orm.delete(candidatePools).where(eq(candidatePools.userId, userId));
+    await this.db.orm.delete(historyRows).where(eq(historyRows.userId, userId));
+    const owned = this.db.orm
+      .select({ id: catalogs.id })
+      .from(catalogs)
+      .where(eq(catalogs.userId, userId));
+    await this.db.orm.delete(nlCatalogCache).where(inArray(nlCatalogCache.catalogId, owned));
   }
 }
