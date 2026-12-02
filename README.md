@@ -78,7 +78,8 @@ from `CF-Connecting-IP`, not the Cloudflare edge.
   recommendation engine
 - `packages/server` — Fastify API, auth, email, encrypted connection store, and (later) the catalog
   refresh scheduler and Stremio addon endpoints
-- `packages/web` — React SPA (dashboard) served by the server in production
+- `packages/web`: React SPA (dashboard) served by the server in production, styled with the IbbyLabs kit 1.2.0
+  (vendored byte-for-byte in `packages/web/src/kit` and `src/fonts`, with app styles in `src/app.css`)
 
 This started as a fork of the Watchbridge skeleton for the shared plumbing (accounts, provider
 OAuth, encryption, stack). Watchbridge's sync engine and scheduler were removed — Watchmuse doesn't
