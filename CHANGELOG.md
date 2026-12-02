@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/IbbyLabs/watchmuse/compare/v0.3.0...v0.3.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **web:** bring footer links to 44px with kit 1.4.1 ([a140341](https://github.com/IbbyLabs/watchmuse/commit/a14034112a87d33fbfb54110f08e7530f18c9418))
+
 ## [0.3.0](https://github.com/IbbyLabs/watchmuse/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 
