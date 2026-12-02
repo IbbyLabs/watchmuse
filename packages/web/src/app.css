@@ -145,6 +145,8 @@
   .app-sheet { width: min(600px, calc(100% - 32px)); }
   .app-sheet.app-sheet-lg { width: min(880px, calc(100% - 32px)); }
 }
+.app-sheet .sheet-head > div { min-width: 0; }
+.app-sheet .sheet-head h2 { overflow-wrap: anywhere; }
 .steps { display: grid; gap: var(--s1); margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: var(--t-callout); }
 .device-code {
   padding: var(--s4); border-radius: var(--r-glyph); background: var(--panel); border: 1px solid var(--line-soft);
