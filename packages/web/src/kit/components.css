@@ -536,6 +536,7 @@ textarea.input { padding: var(--s3) var(--s4); min-height: 96px; resize: vertica
 
 /* Tap targets reach 44px at every width. */
 .code-row .btn, .meta select, .meta-btn { min-height: 44px; }
+.foot-nav a, .foot-links a { min-width: 44px; }
 
 /* Narrow phones: the nav's text button keeps its icon and its aria-label; switcher buttons keep 44px. */
 @media (max-width: 380px) {
