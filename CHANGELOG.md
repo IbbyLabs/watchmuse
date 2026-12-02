@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/IbbyLabs/watchmuse/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* pink add-on icon and emails, Watchmuse connections copy ([28087bd](https://github.com/IbbyLabs/watchmuse/commit/28087bd66917e064600a690c2a4675d8d7e8660d))
+* **web:** recolor the logo tile in the Watchmuse accent ([5bd533f](https://github.com/IbbyLabs/watchmuse/commit/5bd533ff527a120e4e4815459243c40a6a45fc4e))
+* **web:** restyle on the IbbyLabs kit and drop Tailwind ([d8b8654](https://github.com/IbbyLabs/watchmuse/commit/d8b86541efcc209df9cba2aa969f561ec97ee506))
+
+
+### Bug Fixes
+
+* **server:** clear cached picks when an account is disconnected ([aa28401](https://github.com/IbbyLabs/watchmuse/commit/aa284014449b1c3f22a2b292ba34b749e04fadea))
+* **web:** land on the page sign-in was asked for, else Catalogs ([70bde31](https://github.com/IbbyLabs/watchmuse/commit/70bde31168682e3b28230acd3e1a1ee5e556f0d6))
+* **web:** list catalogs first, then Add to Stremio and Share ([2afbebe](https://github.com/IbbyLabs/watchmuse/commit/2afbebe13ef7d233a7062ed03e9713c9c8e490d0))
+* **web:** show skeletons while the session and device code load ([ce9ded9](https://github.com/IbbyLabs/watchmuse/commit/ce9ded9dc31d2186bf7708371f4f546563870850))
+
 ## [0.2.0](https://github.com/IbbyLabs/watchmuse/compare/v0.1.2...v0.2.0) (2026-10-10)
 
 
