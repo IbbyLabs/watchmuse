@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
+import { landingPath } from '../lib/landing.ts';
 import { AuthShell } from './AuthShell.tsx';
 import { Button, Field, Input } from '../components/ui.tsx';
 import type { User } from '../lib/types.ts';
@@ -13,6 +14,7 @@ export function Login() {
   const [loading, setLoading] = useState(false);
   const { setUser } = useSession();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
   const verified = params.get('verified');
   const reset = params.get('reset');
@@ -24,7 +26,7 @@ export function Login() {
     try {
       const user = await api.post<User>('/api/auth/login', { identifier, password });
       setUser(user);
-      navigate('/connections');
+      navigate(landingPath(location.state), { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong');
     } finally {

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession } from './lib/session.tsx';
+import { HOME, landingPath } from './lib/landing.ts';
 import { Layout } from './components/Layout.tsx';
 import { Spinner } from './components/ui.tsx';
 import { Login } from './pages/Login.tsx';
@@ -21,15 +22,17 @@ function FullPageSpinner() {
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useSession();
+  const location = useLocation();
   if (loading) return <FullPageSpinner />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   return <Layout>{children}</Layout>;
 }
 
 function PublicOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useSession();
+  const location = useLocation();
   if (loading) return <FullPageSpinner />;
-  if (user) return <Navigate to="/catalogs" replace />;
+  if (user) return <Navigate to={landingPath(location.state)} replace />;
   return <>{children}</>;
 }
 
@@ -45,7 +48,7 @@ export function App() {
           <Route path="/catalogs" element={<RequireAuth><Catalogs /></RequireAuth>} />
           <Route path="/connections" element={<RequireAuth><Connections /></RequireAuth>} />
           <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
-          <Route path="*" element={<Navigate to="/catalogs" replace />} />
+          <Route path="*" element={<Navigate to={HOME} replace />} />
         </Routes>
       </BrowserRouter>
     </SessionProvider>
