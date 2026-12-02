@@ -67,7 +67,7 @@ export function Connections() {
       <header className="page-head">
         <div>
           <h1>Connections</h1>
-          <p>Link the accounts you want to sync between.</p>
+          <p>Link the accounts Watchmuse learns your taste from.</p>
         </div>
       </header>
 
