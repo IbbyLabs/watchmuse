@@ -3,7 +3,6 @@ import type { MediaType } from '../recommendations/types.js';
 import {
   emptyPushResult,
   type ExternalIds,
-  type MediaRef,
   type ProgressEvent,
   type ProviderCapabilities,
   type PushResult,
