@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../lib/api.ts';
 import { AuthShell } from './AuthShell.tsx';
-import { Button, Field, Input } from '../components/ui.tsx';
-import { IconCheck } from '../components/icons.tsx';
+import { Button, Field, Input, Notice } from '../components/ui.tsx';
 
 export function Register() {
   const [email, setEmail] = useState('');
@@ -29,42 +28,45 @@ export function Register() {
 
   if (done) {
     return (
-      <AuthShell title="Check your email" subtitle={`We sent a verification link to ${email}.`}>
-        <div className="flex items-start gap-3 rounded-lg bg-success/10 px-3 py-3 text-sm text-success">
-          <IconCheck className="mt-0.5 text-base" />
-          <span>Click the link in that email to activate your account, then sign in.</span>
+      <AuthShell title="Check Your Email" subtitle={`We sent a verification link to ${email}.`}>
+        <div className="stack">
+          <Notice tone="up" role="status">
+            <p>Click the link in that email to activate your account, then sign in.</p>
+          </Notice>
+          <p className="auth-alt">
+            <Link to="/login" className="text-link">
+              Back to Sign In
+            </Link>
+          </p>
         </div>
-        <p className="mt-6 text-center text-sm text-muted">
-          <Link to="/login" className="font-medium text-brand hover:underline">
-            Back to sign in
-          </Link>
-        </p>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell title="Create account" subtitle="Personalized catalogs from your watch history.">
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Email">
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
-        </Field>
-        <Field label="Username" hint="Optional — you can sign in with either.">
-          <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
-        </Field>
-        <Field label="Password" hint="At least 8 characters." error={error ?? undefined}>
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
-        </Field>
-        <Button type="submit" loading={loading} className="w-full">
-          Create account
-        </Button>
-      </form>
-      <p className="mt-6 text-center text-sm text-muted">
-        Already have an account?{' '}
-        <Link to="/login" className="font-medium text-brand hover:underline">
-          Sign in
-        </Link>
-      </p>
+    <AuthShell title="Create Account" subtitle="Personalized catalogs from your watch history.">
+      <div className="stack">
+        <form onSubmit={submit} className="stack">
+          <Field label="Email">
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+          </Field>
+          <Field label="Username" hint="Optional. You can sign in with either.">
+            <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+          </Field>
+          <Field label="Password" hint="At least 8 characters." error={error ?? undefined}>
+            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
+          </Field>
+          <Button type="submit" loading={loading} className="btn-block">
+            Create Account
+          </Button>
+        </form>
+        <p className="auth-alt">
+          Already have an account?{' '}
+          <Link to="/login" className="text-link">
+            Sign in
+          </Link>
+        </p>
+      </div>
     </AuthShell>
   );
 }

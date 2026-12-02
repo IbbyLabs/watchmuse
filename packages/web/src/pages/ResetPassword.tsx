@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../lib/api.ts';
 import { AuthShell } from './AuthShell.tsx';
-import { Button, Field, Input } from '../components/ui.tsx';
+import { Button, Field, Input, Notice } from '../components/ui.tsx';
 
 export function ResetPassword() {
   const [params] = useSearchParams();
@@ -16,16 +16,17 @@ export function ResetPassword() {
 
   if (!token) {
     return (
-      <AuthShell title="Reset password" subtitle="This link is missing its token.">
-        <p className="rounded-lg bg-danger/15 px-3 py-2 text-sm text-danger">
-          Open the link from your reset email, or request a new one.
-        </p>
-        <Link
-          to="/forgot-password"
-          className="mt-4 block text-center text-sm font-medium text-brand hover:underline"
-        >
-          Request a new link
-        </Link>
+      <AuthShell title="Reset Password" subtitle="This link is missing its token.">
+        <div className="stack">
+          <Notice tone="down" role="alert">
+            <p>Open the link from your reset email, or request a new one.</p>
+          </Notice>
+          <p className="auth-alt">
+            <Link to="/forgot-password" className="text-link">
+              Request a New Link
+            </Link>
+          </p>
+        </div>
       </AuthShell>
     );
   }
@@ -49,8 +50,8 @@ export function ResetPassword() {
   };
 
   return (
-    <AuthShell title="Set a new password" subtitle="Choose a new password for your account.">
-      <form onSubmit={submit} className="space-y-4">
+    <AuthShell title="Set a New Password" subtitle="Choose a new password for your account.">
+      <form onSubmit={submit} className="stack">
         <Field label="New password" hint="At least 8 characters.">
           <Input
             type="password"
@@ -71,8 +72,8 @@ export function ResetPassword() {
             required
           />
         </Field>
-        <Button type="submit" loading={loading} className="w-full">
-          Update password
+        <Button type="submit" loading={loading} className="btn-block">
+          Update Password
         </Button>
       </form>
     </AuthShell>

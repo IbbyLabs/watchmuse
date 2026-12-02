@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.ts';
 import { AuthShell } from './AuthShell.tsx';
-import { Button, Field, Input } from '../components/ui.tsx';
+import { Button, Field, Input, Notice } from '../components/ui.tsx';
 
 export function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -22,20 +22,24 @@ export function ForgotPassword() {
   };
 
   return (
-    <AuthShell title="Reset password" subtitle="We'll email you a link to set a new one.">
+    <AuthShell title="Reset Password" subtitle="We'll email you a link to set a new one.">
       {sent ? (
-        <div className="space-y-4">
-          <p className="rounded-lg bg-success/15 px-3 py-2 text-sm text-success">
-            If an account exists for {email || 'that address'}, a reset link is on its way. It expires in
-            1 hour.
+        <div className="stack">
+          <Notice tone="up" role="status">
+            <p>
+              If an account exists for {email || 'that address'}, a reset link is on its way. It expires
+              in 1 hour.
+            </p>
+          </Notice>
+          <p className="auth-alt">
+            <Link to="/login" className="text-link">
+              Back to Sign In
+            </Link>
           </p>
-          <Link to="/login" className="block text-center text-sm font-medium text-brand hover:underline">
-            Back to sign in
-          </Link>
         </div>
       ) : (
-        <>
-          <form onSubmit={submit} className="space-y-4">
+        <div className="stack">
+          <form onSubmit={submit} className="stack">
             <Field label="Email">
               <Input
                 type="email"
@@ -45,17 +49,17 @@ export function ForgotPassword() {
                 required
               />
             </Field>
-            <Button type="submit" loading={loading} className="w-full">
-              Send reset link
+            <Button type="submit" loading={loading} className="btn-block">
+              Send Reset Link
             </Button>
           </form>
-          <p className="mt-6 text-center text-sm text-muted">
+          <p className="auth-alt">
             Remembered it?{' '}
-            <Link to="/login" className="font-medium text-brand hover:underline">
+            <Link to="/login" className="text-link">
               Sign in
             </Link>
           </p>
-        </>
+        </div>
       )}
     </AuthShell>
   );

@@ -1,13 +1,20 @@
-import { useEffect, useRef } from 'react';
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
+import type {
+  ButtonHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from 'react';
+import { IconChev, IconClose, IconDown, IconInfo, IconTrash, IconUp, IconWarn } from './icons.tsx';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-white hover:bg-brand-hover',
-  secondary: 'bg-elevated text-ink border border-border hover:border-faint',
-  ghost: 'text-muted hover:text-ink hover:bg-elevated',
-  danger: 'text-danger hover:bg-danger/10',
+  primary: 'btn-ink',
+  secondary: 'btn-tint',
+  ghost: 'btn-plain',
+  danger: 'btn-danger',
 };
 
 export function Button({
@@ -21,92 +28,199 @@ export function Button({
     <button
       {...props}
       disabled={props.disabled || loading}
-      className={`inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      aria-busy={loading || undefined}
+      className={`btn ${VARIANTS[variant]} ${className}`.trim()}
     >
-      {loading && <Spinner className="text-current" />}
+      {loading && <Spinner />}
       {children}
     </button>
   );
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-border bg-surface ${className}`}>{children}</div>;
+  return <div className={`card ${className}`.trim()}>{children}</div>;
 }
+
+/** Gives a field's control its label id, hint and error without callers threading ids. */
+const FieldContext = createContext<{ id?: string; describedBy?: string; invalid: boolean }>({ invalid: false });
 
 export function Field({
   label,
   hint,
   error,
+  group,
   children,
 }: {
   label: string;
   hint?: string;
   error?: string;
+  /** For a set of controls (chips, check rows) that each carry their own label. */
+  group?: boolean;
   children: ReactNode;
 }) {
+  const id = useId();
+  const helpId = `${id}-help`;
+  const labelId = `${id}-label`;
+  const described = error || hint ? helpId : undefined;
+  const help = error ? (
+    <span id={helpId} role="alert" className="hint field-error">
+      {error}
+    </span>
+  ) : hint ? (
+    <span id={helpId} className="hint">
+      {hint}
+    </span>
+  ) : null;
+
+  if (group) {
+    return (
+      <FieldContext.Provider value={{ describedBy: described, invalid: Boolean(error) }}>
+        <div className="field" role="group" aria-labelledby={labelId} aria-describedby={described}>
+          <span id={labelId} className="label">
+            {label}
+          </span>
+          {children}
+          {help}
+        </div>
+      </FieldContext.Provider>
+    );
+  }
+
+  const controlId = `${id}-control`;
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
-      {children}
-      {error ? (
-        <span className="mt-1 block text-xs text-danger">{error}</span>
-      ) : hint ? (
-        <span className="mt-1 block text-xs text-faint">{hint}</span>
-      ) : null}
-    </label>
+    <FieldContext.Provider value={{ id: controlId, describedBy: described, invalid: Boolean(error) }}>
+      <div className="field">
+        <label className="label" htmlFor={controlId}>
+          {label}
+        </label>
+        {children}
+        {help}
+      </div>
+    </FieldContext.Provider>
   );
 }
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
+  const field = useContext(FieldContext);
   return (
     <input
+      id={field.id}
+      aria-describedby={field.describedBy}
+      aria-invalid={field.invalid || undefined}
       {...props}
-      className={`w-full rounded-lg border border-border bg-elevated px-3 py-2 text-sm text-ink placeholder:text-faint transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40 ${props.className ?? ''}`}
+      className={`input ${props.className ?? ''}`.trim()}
+    />
+  );
+}
+
+export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const field = useContext(FieldContext);
+  return (
+    <textarea
+      id={field.id}
+      aria-describedby={field.describedBy}
+      aria-invalid={field.invalid || undefined}
+      {...props}
+      className={`input ${props.className ?? ''}`.trim()}
     />
   );
 }
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  const field = useContext(FieldContext);
   return (
-    <select
-      {...props}
-      className={`w-full rounded-lg border border-border bg-elevated px-3 py-2 text-sm text-ink transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40 ${props.className ?? ''}`}
-    />
+    <span className="select boxed">
+      <select id={field.id} aria-describedby={field.describedBy} aria-invalid={field.invalid || undefined} {...props} />
+      <IconChev />
+    </span>
   );
 }
 
 type Tone = 'success' | 'danger' | 'neutral' | 'brand';
 const PILL: Record<Tone, string> = {
-  success: 'bg-success/15 text-success',
-  danger: 'bg-danger/15 text-danger',
-  neutral: 'bg-elevated text-muted',
-  brand: 'bg-brand/15 text-brand',
+  success: 'tag up',
+  danger: 'tag down',
+  neutral: 'tag',
+  brand: 'tag strong',
 };
 
 export function Pill({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
+  return <span className={PILL[tone]}>{children}</span>;
+}
+
+type NoticeTone = 'up' | 'down' | 'warn' | 'info';
+const NOTICE_ICON = { up: IconUp, down: IconDown, warn: IconWarn, info: IconInfo };
+
+/** A kit notice. `role` carries the live-region semantics the caller asks for. */
+export function Notice({
+  tone,
+  role,
+  actions,
+  className = '',
+  children,
+}: {
+  tone: NoticeTone;
+  role?: 'status' | 'alert';
+  actions?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  const Icon = NOTICE_ICON[tone];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${PILL[tone]}`}>
-      {children}
-    </span>
+    <div className={`notice ${tone} ${className}`.trim()} role={role}>
+      <span className="ico">
+        <Icon />
+      </span>
+      <div>
+        {children}
+        {actions && <div className="acts">{actions}</div>}
+      </div>
+    </div>
   );
 }
 
 export function Spinner({ className = '' }: { className?: string }) {
   return (
-    <svg className={`h-4 w-4 animate-spin ${className}`} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
+    <svg className={`spinner ${className}`.trim()} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" opacity=".25" />
       <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 }
 
-export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+/** Placeholder rows shaped like the list that is loading. */
+export function Skeleton({ rows = 3, label }: { rows?: number; label: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center">
-      <p className="text-sm font-medium text-ink">{title}</p>
-      {children && <div className="mx-auto mt-1 max-w-sm text-sm text-muted">{children}</div>}
+    <div className="skeleton-list" aria-busy="true">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="card skeleton-card">
+          <span className="sk-block" style={{ height: 16, width: '40%' }} />
+          <span className="sk-block" style={{ height: 12, width: '70%' }} />
+        </div>
+      ))}
+      <span className="sr">{label}</span>
     </div>
   );
+}
+
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <p className="empty-title">{title}</p>
+      {children && <div className="empty-body">{children}</div>}
+    </div>
+  );
+}
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function openedByKeyboard(el: HTMLElement | null): boolean {
+  try {
+    return Boolean(el?.matches(':focus-visible'));
+  } catch {
+    return false;
+  }
 }
 
 export function Modal({
@@ -121,31 +235,114 @@ export function Modal({
   size?: 'md' | 'lg';
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  // Read during render, before any autofocused child inside the sheet takes focus.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  const [keyboard] = useState(() => openedByKeyboard(opener));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      // Keep Tab inside the dialog; otherwise it walks into the page behind the
+      // overlay, which is still there and still clickable-looking.
+      const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
+      if (items.length === 0) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const active = document.activeElement;
+      if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && (active === first || active === dialogRef.current)) {
+        e.preventDefault();
+        last.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
-    // Move focus into the dialog for keyboard and screen-reader users.
-    dialogRef.current?.focus();
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    root.style.overflow = 'hidden';
+    if (!dialogRef.current?.contains(document.activeElement)) {
+      (keyboard ? closeRef.current : dialogRef.current)?.focus();
+    }
+    return () => {
+      root.style.overflow = previousOverflow;
+      opener?.focus?.();
+    };
+  }, [keyboard, opener]);
+
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose} role="presentation">
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full ${size === 'lg' ? 'max-w-3xl' : 'max-w-md'} rounded-xl border border-border bg-surface p-6 focus:outline-none`}
-      >
-        <h2 className="text-base font-semibold text-ink">{title}</h2>
-        <div className="mt-4">{children}</div>
+    <>
+      <div className="scrim" onClick={onClose} role="presentation" />
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={`sheet app-sheet${size === 'lg' ? ' app-sheet-lg' : ''}`}>
+        <div className="sheet-head">
+          <div>
+            <h2>{title}</h2>
+          </div>
+          <button ref={closeRef} type="button" className="icon-btn tint" aria-label="Close" onClick={onClose}>
+            <IconClose />
+          </button>
+        </div>
+        <div className="sheet-body">{children}</div>
       </div>
-    </div>
+    </>
+  );
+}
+
+/** Asks before anything destructive: one sentence on what goes, Cancel, and a danger button. */
+export function ConfirmSheet({
+  title,
+  confirmLabel,
+  onConfirm,
+  onClose,
+  children,
+}: {
+  title: string;
+  confirmLabel: string;
+  onConfirm: () => Promise<void>;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const confirm = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await onConfirm();
+    } catch {
+      setError('That did not go through. Try again in a moment.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal title={title} onClose={onClose}>
+      <div className="stack">
+        <p className="muted">{children}</p>
+        {error && (
+          <Notice tone="down" role="alert">
+            <p>{error}</p>
+          </Notice>
+        )}
+        <div className="btn-row end">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="button" variant="danger" loading={busy} onClick={() => void confirm()}>
+            <IconTrash /> {confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </Modal>
   );
 }

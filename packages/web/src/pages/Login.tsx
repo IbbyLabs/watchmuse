@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
 import { AuthShell } from './AuthShell.tsx';
-import { Button, Field, Input } from '../components/ui.tsx';
+import { Button, Field, Input, Notice } from '../components/ui.tsx';
 import type { User } from '../lib/types.ts';
 
 export function Login() {
@@ -33,44 +33,46 @@ export function Login() {
   };
 
   return (
-    <AuthShell title="Sign in" subtitle="Welcome back to Watchmuse.">
-      {verified === '1' && (
-        <p className="mb-4 rounded-lg bg-success/15 px-3 py-2 text-sm text-success">
-          Email verified — you can sign in now.
-        </p>
-      )}
-      {verified === '0' && (
-        <p className="mb-4 rounded-lg bg-danger/15 px-3 py-2 text-sm text-danger">
-          That verification link is invalid or expired.
-        </p>
-      )}
-      {reset === '1' && (
-        <p className="mb-4 rounded-lg bg-success/15 px-3 py-2 text-sm text-success">
-          Password updated — sign in with your new password.
-        </p>
-      )}
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Email or username">
-          <Input value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required />
-        </Field>
-        <Field label="Password" error={error ?? undefined}>
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
-        </Field>
-        <div className="text-right">
-          <Link to="/forgot-password" className="text-sm font-medium text-brand hover:underline">
-            Forgot password?
+    <AuthShell title="Sign In" subtitle="Welcome back to Watchmuse.">
+      <div className="stack">
+        {verified === '1' && (
+          <Notice tone="up" role="status">
+            <p>Email verified. You can sign in now.</p>
+          </Notice>
+        )}
+        {verified === '0' && (
+          <Notice tone="down" role="alert">
+            <p>That verification link is invalid or expired.</p>
+          </Notice>
+        )}
+        {reset === '1' && (
+          <Notice tone="up" role="status">
+            <p>Password updated. Sign in with your new password.</p>
+          </Notice>
+        )}
+        <form onSubmit={submit} className="stack">
+          <Field label="Email or username">
+            <Input value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required />
+          </Field>
+          <Field label="Password" error={error ?? undefined}>
+            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          </Field>
+          <div className="form-aside">
+            <Link to="/forgot-password" className="text-link">
+              Forgot Password?
+            </Link>
+          </div>
+          <Button type="submit" loading={loading} className="btn-block">
+            Sign In
+          </Button>
+        </form>
+        <p className="auth-alt">
+          No account?{' '}
+          <Link to="/register" className="text-link">
+            Create one
           </Link>
-        </div>
-        <Button type="submit" loading={loading} className="w-full">
-          Sign in
-        </Button>
-      </form>
-      <p className="mt-6 text-center text-sm text-muted">
-        No account?{' '}
-        <Link to="/register" className="font-medium text-brand hover:underline">
-          Create one
-        </Link>
-      </p>
+        </p>
+      </div>
     </AuthShell>
   );
 }

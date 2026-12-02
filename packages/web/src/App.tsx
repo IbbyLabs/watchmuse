@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession } from './lib/session.tsx';
 import { Layout } from './components/Layout.tsx';
 import { Spinner } from './components/ui.tsx';
@@ -11,10 +11,31 @@ import { Catalogs } from './pages/Catalogs.tsx';
 import { Connections } from './pages/Connections.tsx';
 import { Settings } from './pages/Settings.tsx';
 
+const PAGE_TITLE: Record<string, string> = {
+  '/login': 'Sign In',
+  '/register': 'Create Account',
+  '/forgot-password': 'Reset Password',
+  '/reset-password': 'Set a New Password',
+  '/catalogs': 'Catalogs',
+  '/connections': 'Connections',
+  '/settings': 'Settings',
+};
+
+/** Names the tab after the page, since a single-page app never reloads to change it. */
+function RouteAnnouncer() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const page = PAGE_TITLE[pathname];
+    document.title = page ? `${page} · Watchmuse` : 'Watchmuse';
+  }, [pathname]);
+  return null;
+}
+
 function FullPageSpinner() {
   return (
-    <div className="grid min-h-dvh place-items-center text-muted">
+    <div className="page-loading" role="status">
       <Spinner />
+      <span className="sr">Loading</span>
     </div>
   );
 }
@@ -37,6 +58,7 @@ export function App() {
   return (
     <SessionProvider>
       <BrowserRouter>
+        <RouteAnnouncer />
         <Routes>
           <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
           <Route path="/register" element={<PublicOnly><Register /></PublicOnly>} />
