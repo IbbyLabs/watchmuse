@@ -126,61 +126,6 @@ export function Catalogs() {
         <Skeleton rows={3} label="Loading catalogs" />
       ) : (
         <>
-          {install && (
-            <section className="panel" aria-labelledby="install-h">
-              <div className="panel-head">
-                <h2 id="install-h">Add to Stremio</h2>
-              </div>
-              <div className="panel-body">
-                <div className="stack">
-                  <p className="muted small">
-                    Install this URL in Stremio to get your catalogs as home-screen rows.
-                  </p>
-                  <div className="input-row">
-                    <Input
-                      readOnly
-                      value={install.manifestUrl}
-                      onFocus={(e) => e.currentTarget.select()}
-                      className="mono"
-                      aria-label="Stremio install URL"
-                    />
-                    <div className="btn-row">
-                      <Button variant="secondary" onClick={copyUrl}>
-                        {copied ? 'Copied' : 'Copy'}
-                      </Button>
-                      <a href={install.stremioUrl} className="btn btn-tint">
-                        Open in Stremio
-                      </a>
-                    </div>
-                  </div>
-                  <div>
-                    <button type="button" onClick={refresh} className="text-btn">
-                      <IconRefresh />
-                      {refreshed ? 'Refreshing Recommendations…' : 'Refresh Recommendations'}
-                    </button>
-                  </div>
-                  {reinstallHint && (
-                    <Notice
-                      tone="info"
-                      actions={
-                        <button type="button" onClick={() => setReinstallHint(false)} aria-label="Dismiss">
-                          Dismiss
-                        </button>
-                      }
-                    >
-                      <p>
-                        Added or removed a catalog? Re-add this URL in Stremio (same link) to see the new
-                        rows. Edits to a catalog's filters show up on their own.
-                      </p>
-                    </Notice>
-                  )}
-                </div>
-              </div>
-            </section>
-          )}
-
-          <ShareSetup onImported={() => void load()} />
-
           {catalogs.length === 0 ? (
             <EmptyState title="No Catalogs Yet">Create one to build your first row.</EmptyState>
           ) : (
@@ -234,6 +179,62 @@ export function Catalogs() {
               ))}
             </div>
           )}
+
+          {install && (
+            <section className="panel" aria-labelledby="install-h">
+              <div className="panel-head">
+                <h2 id="install-h">Add to Stremio</h2>
+              </div>
+              <div className="panel-body">
+                <div className="stack">
+                  <p className="muted small">
+                    Install this URL in Stremio to get your catalogs as home-screen rows.
+                  </p>
+                  <div className="input-row">
+                    <Input
+                      readOnly
+                      value={install.manifestUrl}
+                      onFocus={(e) => e.currentTarget.select()}
+                      className="mono"
+                      aria-label="Stremio install URL"
+                    />
+                    <div className="btn-row">
+                      <Button variant="secondary" onClick={copyUrl}>
+                        {copied ? 'Copied' : 'Copy'}
+                      </Button>
+                      <a href={install.stremioUrl} className="btn btn-tint">
+                        Open in Stremio
+                      </a>
+                    </div>
+                  </div>
+                  <div>
+                    <button type="button" onClick={refresh} className="text-btn">
+                      <IconRefresh />
+                      {refreshed ? 'Refreshing Recommendations…' : 'Refresh Recommendations'}
+                    </button>
+                  </div>
+                  {reinstallHint && (
+                    <Notice
+                      tone="info"
+                      actions={
+                        <button type="button" onClick={() => setReinstallHint(false)} aria-label="Dismiss">
+                          Dismiss
+                        </button>
+                      }
+                    >
+                      <p>
+                        Added or removed a catalog? Re-add this URL in Stremio (same link) to see the new
+                        rows. Edits to a catalog's filters show up on their own.
+                      </p>
+                    </Notice>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+
+
+          <ShareSetup onImported={() => void load()} />
         </>
       )}
 
