@@ -14,9 +14,6 @@ const MS_PER_DAY = 86_400_000;
 /** How long since the last watch before a title is worth offering again. */
 export const REWATCH_AFTER_DAYS = 730;
 
-/** Score at or above which a watch counts as loved rather than merely seen. */
-const LOVED = 8;
-
 /** Specials live in season 0 and are not a season anyone is waiting for. */
 const FIRST_REAL_SEASON = 1;
 

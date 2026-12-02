@@ -15,7 +15,19 @@ import {
   type PreviewItem,
   type WatchService,
 } from '../lib/types.ts';
-import { Button, Card, Field, Input, Modal, Pill, Select, Spinner } from '../components/ui.tsx';
+import {
+  Button,
+  Card,
+  ConfirmSheet,
+  EmptyState,
+  Field,
+  Input,
+  Modal,
+  Notice,
+  Select,
+  Skeleton,
+  Textarea,
+} from '../components/ui.tsx';
 import {
   IconEye,
   IconPencil,
@@ -53,7 +65,7 @@ export function Catalogs() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Catalog | null>(null);
   const [viewing, setViewing] = useState<Catalog | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Catalog | null>(null);
   const [copied, setCopied] = useState(false);
   const [refreshed, setRefreshed] = useState(false);
   const [reinstallHint, setReinstallHint] = useState(false);
@@ -72,8 +84,9 @@ export function Catalogs() {
     void load();
   }, []);
 
-  async function toggle(cat: Catalog) {
-    const updated = await api.patch<Catalog>(`/api/catalogs/${cat.id}`, { enabled: !cat.enabled });
+  async function setEnabled(cat: Catalog, enabled: boolean) {
+    if (cat.enabled === enabled) return;
+    const updated = await api.patch<Catalog>(`/api/catalogs/${cat.id}`, { enabled });
     setCatalogs((cs) => cs.map((c) => (c.id === cat.id ? updated : c)));
     setReinstallHint(true);
   }
@@ -81,7 +94,7 @@ export function Catalogs() {
   async function remove(id: string) {
     await api.del(`/api/catalogs/${id}`);
     setCatalogs((cs) => cs.filter((c) => c.id !== id));
-    setConfirmDelete(null);
+    setDeleting(null);
     setReinstallHint(true);
   }
 
@@ -98,144 +111,144 @@ export function Catalogs() {
     setTimeout(() => setRefreshed(false), 2500);
   }
 
-  if (loading) {
-    return (
-      <div className="grid place-items-center py-20 text-muted">
-        <Spinner />
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-ink">Catalogs</h1>
+    <div className="page-stack">
+      <header className="page-head">
+        <div>
+          <h1>Catalogs</h1>
+        </div>
         <Button onClick={() => setCreating(true)}>
-          <IconPlus className="text-base" /> New catalog
+          <IconPlus /> New Catalog
         </Button>
-      </div>
+      </header>
 
-      {install && (
-        <Card className="p-5">
-          <div className="space-y-3">
-            <div>
-              <h2 className="text-sm font-semibold text-ink">Add to Stremio</h2>
-              <p className="text-xs text-faint">
-                Install this URL in Stremio to get your catalogs as home-screen rows.
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Input
-                readOnly
-                value={install.manifestUrl}
-                onFocus={(e) => e.currentTarget.select()}
-                className="font-mono text-xs"
-              />
-              <div className="flex gap-2">
-                <Button variant="secondary" onClick={copyUrl}>
-                  {copied ? 'Copied' : 'Copy'}
-                </Button>
-                <a
-                  href={install.stremioUrl}
-                  className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-brand px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-                >
-                  Open in Stremio
-                </a>
-              </div>
-            </div>
-            <button
-              onClick={refresh}
-              className="inline-flex items-center gap-1.5 rounded text-xs text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-            >
-              <IconRefresh className="text-sm" />{' '}
-              {refreshed ? 'Refreshing recommendations…' : 'Refresh recommendations'}
-            </button>
-            {reinstallHint && (
-              <div className="flex items-start justify-between gap-3 rounded-lg bg-brand/10 px-3 py-2 text-xs text-ink">
-                <span>
-                  Added or removed a catalog? Re-add this URL in Stremio (same link) to see the new
-                  rows. Edits to a catalog's filters show up on their own.
-                </span>
-                <button
-                  onClick={() => setReinstallHint(false)}
-                  className="shrink-0 text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                  aria-label="Dismiss"
-                >
-                  Dismiss
-                </button>
-              </div>
-            )}
-          </div>
-        </Card>
-      )}
-
-      <ShareSetup onImported={() => void load()} />
-
-      <div className="space-y-2">
-        {catalogs.length === 0 ? (
-          <Card className="p-6">
-            <p className="text-center text-sm text-muted">
-              No catalogs yet. Create one to build your first row.
-            </p>
-          </Card>
-        ) : (
-          catalogs.map((cat) => (
-            <Card key={cat.id} className="p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate font-medium text-ink">{cat.name}</span>
-                    {!cat.enabled && <Pill tone="neutral">Disabled</Pill>}
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-faint">{catalogSummary(cat)}</p>
-                </div>
-                {confirmDelete === cat.id ? (
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="text-xs text-muted">Delete this catalog?</span>
-                    <Button variant="danger" onClick={() => remove(cat.id)}>
-                      Delete
-                    </Button>
-                    <Button variant="ghost" onClick={() => setConfirmDelete(null)}>
-                      Cancel
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button
-                      variant="secondary"
-                      onClick={() => setViewing(cat)}
-                      title="View"
-                      aria-label={`View ${cat.name}`}
-                    >
-                      <IconEye className="text-base" />
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      onClick={() => setEditing(cat)}
-                      title="Edit"
-                      aria-label={`Edit ${cat.name}`}
-                    >
-                      <IconPencil className="text-base" />
-                    </Button>
-                    <Button variant="secondary" onClick={() => toggle(cat)}>
-                      {cat.enabled ? 'Disable' : 'Enable'}
-                    </Button>
-                    <Button
-                      variant="danger"
-                      onClick={() => setConfirmDelete(cat.id)}
+      {loading ? (
+        <Skeleton rows={3} label="Loading catalogs" />
+      ) : (
+        <>
+          {catalogs.length === 0 ? (
+            <EmptyState title="No Catalogs Yet">Create one to build your first row.</EmptyState>
+          ) : (
+            <div className="card-list">
+              {catalogs.map((cat) => (
+                <Card key={cat.id} className="catalog">
+                  <div className="cat-head">
+                    <div className="cat-title">
+                      <h2>{cat.name}</h2>
+                      <p>{catalogSummary(cat)}</p>
+                    </div>
+                    <div className="cat-acts">
+                      <div className="seg onoff" role="group" aria-label={`Show ${cat.name} in Stremio`}>
+                        <button type="button" aria-pressed={!cat.enabled} onClick={() => void setEnabled(cat, false)}>
+                          Off
+                        </button>
+                        <button type="button" aria-pressed={cat.enabled} onClick={() => void setEnabled(cat, true)}>
+                          On
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        className="icon-btn tint"
+                        onClick={() => setViewing(cat)}
+                        title="View"
+                        aria-label={`View ${cat.name}`}
+                      >
+                        <IconEye />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn tint"
+                        onClick={() => setEditing(cat)}
+                        title="Edit"
+                        aria-label={`Edit ${cat.name}`}
+                      >
+                        <IconPencil />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-btn cat-del"
+                      onClick={() => setDeleting(cat)}
                       title="Delete"
                       aria-label={`Delete ${cat.name}`}
                     >
-                      <IconTrash className="text-base" />
-                    </Button>
+                      <IconTrash />
+                    </button>
                   </div>
-                )}
-              </div>
-            </Card>
-          ))
-        )}
-      </div>
+                </Card>
+              ))}
+            </div>
+          )}
 
+          {install && (
+            <section className="panel" aria-labelledby="install-h">
+              <div className="panel-head">
+                <h2 id="install-h">Add to Stremio</h2>
+              </div>
+              <div className="panel-body">
+                <div className="stack">
+                  <p className="muted small">
+                    Install this URL in Stremio to get your catalogs as home-screen rows.
+                  </p>
+                  <div className="input-row">
+                    <Input
+                      readOnly
+                      value={install.manifestUrl}
+                      onFocus={(e) => e.currentTarget.select()}
+                      className="mono"
+                      aria-label="Stremio install URL"
+                    />
+                    <div className="btn-row">
+                      <Button variant="secondary" onClick={copyUrl}>
+                        {copied ? 'Copied' : 'Copy'}
+                      </Button>
+                      <a href={install.stremioUrl} className="btn btn-tint">
+                        Open in Stremio
+                      </a>
+                    </div>
+                  </div>
+                  <div>
+                    <button type="button" onClick={refresh} className="text-btn">
+                      <IconRefresh />
+                      {refreshed ? 'Refreshing Recommendations…' : 'Refresh Recommendations'}
+                    </button>
+                  </div>
+                  {reinstallHint && (
+                    <Notice
+                      tone="info"
+                      actions={
+                        <button type="button" onClick={() => setReinstallHint(false)} aria-label="Dismiss">
+                          Dismiss
+                        </button>
+                      }
+                    >
+                      <p>
+                        Added or removed a catalog? Re-add this URL in Stremio (same link) to see the new
+                        rows. Edits to a catalog's filters show up on their own.
+                      </p>
+                    </Notice>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+
+
+          <ShareSetup onImported={() => void load()} />
+        </>
+      )}
+
+      {deleting && (
+        <ConfirmSheet
+          title={`Delete ${deleting.name}?`}
+          confirmLabel="Delete Catalog"
+          onConfirm={() => remove(deleting.id)}
+          onClose={() => setDeleting(null)}
+        >
+          This deletes the catalog and the titles you hid in it. Your other catalogs, your connected
+          accounts and your Stremio install link stay as they are.
+        </ConfirmSheet>
+      )}
       {creating && (
         <CatalogForm
           onClose={() => setCreating(false)}
@@ -266,9 +279,9 @@ const MODES = ['filter', 'nl', 'rewatch', 'newseason'] as const;
 
 const MODE_LABEL: Record<CatalogType, string> = {
   filter: 'Filters',
-  nl: 'Describe it',
-  rewatch: 'Watch again',
-  newseason: 'New seasons',
+  nl: 'Describe It',
+  rewatch: 'Watch Again',
+  newseason: 'New Seasons',
 };
 
 const MODE_HINT: Record<'rewatch' | 'newseason', string> = {
@@ -362,18 +375,11 @@ function CatalogForm({
   }
 
   return (
-    <Modal title={initial ? 'Edit catalog' : 'New catalog'} onClose={onClose}>
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-1 rounded-lg bg-elevated p-1 sm:grid-cols-4">
+    <Modal title={initial ? 'Edit Catalog' : 'New Catalog'} onClose={onClose}>
+      <div className="stack">
+        <div className="seg mode-seg" role="group" aria-label="How this catalog picks titles">
           {MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                mode === m ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
-              }`}
-            >
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
               {MODE_LABEL[m]}
             </button>
           ))}
@@ -399,43 +405,36 @@ function CatalogForm({
         </Field>
 
         {mode === 'rewatch' || mode === 'newseason' ? (
-          <p className="rounded-lg bg-elevated px-3 py-2 text-xs text-muted">
-            {MODE_HINT[mode as 'rewatch' | 'newseason']}
-          </p>
+          <p className="mode-hint">{MODE_HINT[mode as 'rewatch' | 'newseason']}</p>
         ) : mode === 'nl' ? (
           <Field
             label="Describe this catalog"
             hint="Needs an AI key (Settings). Without one it falls back to your top picks."
           >
-            <textarea
+            <Textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               rows={3}
-              placeholder="Cozy sci-fi like my recent favourites, but lighter"
-              className="w-full rounded-lg border border-border bg-elevated px-3 py-2 text-sm text-ink transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40"
+              placeholder="Cozy sci-fi like my recent favorites, but lighter"
             />
           </Field>
         ) : (
           <>
-            <Field label="Genres" hint="Optional — match any selected genre.">
-              <div className="flex flex-wrap gap-1.5">
+            <Field label="Genres" hint="Optional. Match any selected genre." group>
+              <div className="chips form-chips">
                 {genresForMediaType(mediaType).map((g) => (
                   <button
                     key={g.id}
                     type="button"
+                    aria-pressed={genres.includes(g.id)}
                     onClick={() => toggleGenre(g.id)}
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-surface ${
-                      genres.includes(g.id)
-                        ? 'bg-brand text-white'
-                        : 'bg-elevated text-muted hover:text-ink'
-                    }`}
                   >
                     {g.label}
                   </button>
                 ))}
               </div>
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="field-pair">
               <Field label="Min rating" hint="0–10">
                 <Input
                   type="number"
@@ -458,36 +457,30 @@ function CatalogForm({
             </div>
             <Field
               label="Streaming on"
-              hint="Optional — show only titles streaming on these. Leave empty to ignore availability."
+              hint="Optional. Show only titles streaming on these. Leave empty to ignore availability."
+              group
             >
               {services === null ? (
-                <p className="text-xs text-faint">Loading services…</p>
-              ) : services.length === 0 ? (
-                <p className="text-xs text-faint">
-                  Set your streaming country in Settings to filter by service.
+                <p className="hint" role="status">
+                  Loading services…
                 </p>
+              ) : services.length === 0 ? (
+                <p className="hint">Set your streaming country in Settings to filter by service.</p>
               ) : (
                 <>
-                  <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+                  <div className="chips form-chips chip-scroll">
                     {services.map((sv) => (
                       <button
                         key={sv.id}
                         type="button"
                         onClick={() => toggleProvider(sv.id)}
                         aria-pressed={providers.includes(sv.id)}
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-surface ${
-                          providers.includes(sv.id)
-                            ? 'bg-brand text-white'
-                            : 'bg-elevated text-muted hover:text-ink'
-                        }`}
                       >
                         {sv.name}
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2 text-xs text-faint">
-                    Streaming availability data provided by JustWatch.
-                  </p>
+                  <p className="hint">Streaming availability data provided by JustWatch.</p>
                 </>
               )}
             </Field>
@@ -501,8 +494,12 @@ function CatalogForm({
             </Field>
           </>
         )}
-        {error && <p className="text-sm text-danger">{error}</p>}
-        <div className="flex justify-end gap-2">
+        {error && (
+          <p role="alert" className="status-line down">
+            {error}
+          </p>
+        )}
+        <div className="btn-row end">
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
@@ -532,29 +529,37 @@ function PosterTile({
   action: ReactNode;
 }) {
   return (
-    <li className="relative">
-      <div
-        className={`aspect-[2/3] overflow-hidden rounded-lg border border-border bg-elevated ${dimmed ? 'opacity-50' : ''}`}
-      >
+    <li className="poster">
+      <div className={`poster-art${dimmed ? ' dim' : ''}`}>
         {item.poster ? (
-          <img src={item.poster} alt="" loading="lazy" className="h-full w-full object-cover" />
+          <img src={item.poster} alt="" loading="lazy" />
         ) : (
-          <div className="grid h-full place-items-center p-2 text-center text-[11px] text-faint">
-            {item.title}
-          </div>
+          <div className="poster-fallback">{item.title}</div>
         )}
       </div>
       {action}
-      <p className="mt-1 truncate text-xs text-ink" title={item.title}>
+      <p className="poster-title" title={item.title}>
         {item.title}
       </p>
-      {item.year != null && <p className="text-[11px] text-faint">{item.year}</p>}
+      {item.year != null && <p className="poster-year">{item.year}</p>}
     </li>
   );
 }
 
-const cornerBtn =
-  'absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
+function PosterSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status">
+      <ul className="posters" aria-hidden="true">
+        {Array.from({ length: 10 }, (_, i) => (
+          <li key={i}>
+            <span className="sk-block poster-sk" />
+          </li>
+        ))}
+      </ul>
+      <span className="sr">{label}</span>
+    </div>
+  );
+}
 
 const CONSTRAINT_LABEL: Record<ConstraintReport['key'], string> = {
   mediaType: 'the media type',
@@ -585,29 +590,29 @@ function ThinCatalogNote({ diagnosis }: { diagnosis: CatalogDiagnosis }) {
   const options = constraints.filter((c) => c.withoutThis > matched).slice(0, 2);
 
   return (
-    <div className="rounded-lg border border-border bg-surface px-3 py-2.5 text-xs leading-relaxed text-muted">
-      <p className="text-ink">
+    <Notice tone="warn">
+      <p className="notice-lead">
         {matched === 0
           ? 'Nothing in your recommendations matches these filters.'
           : `Only ${matched} ${matched === 1 ? 'title matches' : 'titles match'} these filters.`}
       </p>
       {options.length > 0 && (
-        <ul className="mt-1.5 space-y-0.5">
+        <ul>
           {options.map((c) => (
             <li key={c.key}>
-              Without {CONSTRAINT_LABEL[c.key]}:{' '}
-              <span className="text-ink">
+              <span>Without {CONSTRAINT_LABEL[c.key]}</span>
+              <b>
                 {c.withoutThis} {c.withoutThis === 1 ? 'title' : 'titles'}
-              </span>
+              </b>
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-1.5">
+      <p className="small">
         Picks come from what you have watched, so a filter for something outside your history stays
         thin however often you rebuild.
       </p>
-    </div>
+    </Notice>
   );
 }
 
@@ -668,9 +673,9 @@ function CatalogViewer({ catalog, onClose }: { catalog: Catalog; onClose: () => 
 
   return (
     <Modal title={catalog.name} onClose={onClose} size="lg">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-faint">
+      <div className="stack">
+        <div className="viewer-bar">
+          <p role="status">
             {building
               ? 'Building your recommendations…'
               : `${items.length} ${MEDIA_NOUN[catalog.mediaType]}${items.length ? ' · hide any you are not into and the next pick fills in' : ''}`}
@@ -681,47 +686,47 @@ function CatalogViewer({ catalog, onClose }: { catalog: Catalog; onClose: () => 
             loading={rebuilding}
             title="Rebuild recommendations from your latest history"
           >
-            <IconRefresh className="text-base" /> Rebuild
+            <IconRefresh /> Rebuild
           </Button>
         </div>
 
         {note && (
-          <p className="rounded-lg bg-brand/10 px-3 py-2 text-xs text-ink">
-            {note === 'rebuilding' ? (
-              <>
-                Rebuilding from your latest history. This takes a moment.{' '}
-                <button
-                  onClick={loadPreview}
-                  className="font-medium text-brand underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                >
+          <Notice
+            tone={note === 'rebuilding' ? 'info' : 'warn'}
+            role="status"
+            actions={
+              note === 'rebuilding' ? (
+                <button type="button" onClick={loadPreview}>
                   Reload
-                </button>{' '}
-                once it is done.
-              </>
-            ) : note === 'ratelimited' ? (
-              'You have rebuilt a few times recently. Give it a little while before trying again.'
-            ) : (
-              'Could not rebuild right now. Try again in a moment.'
-            )}
-          </p>
+                </button>
+              ) : undefined
+            }
+          >
+            <p>
+              {note === 'rebuilding' ? (
+                'Rebuilding from your latest history. This takes a moment. Reload once it is done.'
+              ) : note === 'ratelimited' ? (
+                'You have rebuilt a few times recently. Give it a little while before trying again.'
+              ) : (
+                'Could not rebuild right now. Try again in a moment.'
+              )}
+            </p>
+          </Notice>
         )}
 
         {!building && preview?.diagnosis && <ThinCatalogNote diagnosis={preview.diagnosis} />}
 
         {preview === null || building ? (
-          <div className="grid place-items-center py-16 text-muted">
-            <Spinner />
-          </div>
+          <PosterSkeleton label="Loading titles" />
         ) : items.length === 0 ? (
-          // With a diagnosis above, the note already explains it; a second
-          // "nothing here" line underneath would just repeat itself.
+          // With a diagnosis above, the note already explains it.
           preview.diagnosis ? null : (
-            <p className="py-10 text-center text-sm text-muted">
+            <p className="muted small">
               Nothing here yet. Loosen the filters, or rebuild to refresh your recommendations.
             </p>
           )
         ) : (
-          <ul className="grid max-h-[62vh] grid-cols-3 gap-3 overflow-y-auto pr-1 sm:grid-cols-4 md:grid-cols-5">
+          <ul className="posters">
             {items.map((item) => (
               <PosterTile
                 key={`${item.type}:${item.tmdbId}`}
@@ -732,9 +737,9 @@ function CatalogViewer({ catalog, onClose }: { catalog: Catalog; onClose: () => 
                     onClick={() => hide(item)}
                     title="Hide"
                     aria-label={`Hide ${item.title}`}
-                    className={cornerBtn}
+                    className="poster-act"
                   >
-                    <IconX className="text-sm" />
+                    <IconX />
                   </button>
                 }
               />
@@ -743,16 +748,17 @@ function CatalogViewer({ catalog, onClose }: { catalog: Catalog; onClose: () => 
         )}
 
         {hidden.length > 0 && (
-          <div className="border-t border-border pt-3">
+          <div className="hidden-block">
             <button
+              type="button"
               onClick={() => setShowHidden((s) => !s)}
               aria-expanded={showHidden}
-              className="text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="text-btn"
             >
-              {showHidden ? 'Hide' : 'Show'} hidden ({hidden.length})
+              {showHidden ? 'Hide' : 'Show'} Hidden ({hidden.length})
             </button>
             {showHidden && (
-              <ul className="mt-3 grid max-h-[40vh] grid-cols-3 gap-3 overflow-y-auto pr-1 sm:grid-cols-4 md:grid-cols-5">
+              <ul className="posters">
                 {hidden.map((item) => (
                   <PosterTile
                     key={`${item.type}:${item.tmdbId}`}
@@ -764,9 +770,9 @@ function CatalogViewer({ catalog, onClose }: { catalog: Catalog; onClose: () => 
                         onClick={() => unhide(item)}
                         title="Restore"
                         aria-label={`Restore ${item.title}`}
-                        className={cornerBtn}
+                        className="poster-act"
                       >
-                        <IconRefresh className="text-sm" />
+                        <IconRefresh />
                       </button>
                     }
                   />
@@ -832,64 +838,71 @@ function ShareSetup({ onImported }: { onImported: () => void }) {
   }
 
   return (
-    <Card className="p-5">
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-sm font-semibold text-ink">Share your setup</h2>
-          <p className="text-xs text-faint">
+    <section className="panel" aria-labelledby="share-h">
+      <div className="panel-head">
+        <h2 id="share-h">Share Your Setup</h2>
+      </div>
+      <div className="panel-body">
+        <div className="stack">
+          <p className="muted small">
             A setup code holds your catalogs and display preferences. It never holds your account
             logins, so it is safe to post. Importing adds to your catalogs rather than replacing
             them.
           </p>
-        </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row">
-          {code ? (
+          <div className="input-row">
+            {code ? (
+              <Input
+                readOnly
+                value={code}
+                onFocus={(e) => e.currentTarget.select()}
+                className="mono"
+                aria-label="Your setup code"
+              />
+            ) : (
+              <p className="quiet small share-empty">Build a code you can send to someone else.</p>
+            )}
+            <div className="btn-row">
+              <Button variant="secondary" onClick={exportSetup} loading={busy && !paste}>
+                {code ? 'Rebuild' : 'Create Code'}
+              </Button>
+              {code && (
+                <Button variant="secondary" onClick={copy}>
+                  {copied ? 'Copied' : 'Copy'}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="input-row">
             <Input
-              readOnly
-              value={code}
-              onFocus={(e) => e.currentTarget.select()}
-              className="font-mono text-xs"
-              aria-label="Your setup code"
+              value={paste}
+              onChange={(e) => setPaste(e.target.value)}
+              placeholder="Paste a setup code to import"
+              className="mono"
+              autoComplete="off"
+              spellCheck={false}
+              aria-label="Setup code to import"
             />
-          ) : (
-            <p className="flex-1 self-center text-xs text-muted">
-              Build a code you can send to someone else.
+            <div className="btn-row">
+              <Button
+                variant="secondary"
+                onClick={importSetup}
+                loading={busy && Boolean(paste)}
+                disabled={!paste.trim()}
+              >
+                Import
+              </Button>
+            </div>
+          </div>
+
+          {msg && (
+            <p role={msg.tone === 'ok' ? 'status' : 'alert'} className={`status-line ${msg.tone === 'ok' ? 'up' : 'down'}`}>
+              {msg.text}
             </p>
           )}
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={exportSetup} loading={busy && !paste}>
-              {code ? 'Rebuild' : 'Create code'}
-            </Button>
-            {code && (
-              <Button variant="secondary" onClick={copy}>
-                {copied ? 'Copied' : 'Copy'}
-              </Button>
-            )}
-          </div>
         </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Input
-            value={paste}
-            onChange={(e) => setPaste(e.target.value)}
-            placeholder="Paste a setup code to import"
-            className="font-mono text-xs"
-            autoComplete="off"
-            spellCheck={false}
-            aria-label="Setup code to import"
-          />
-          <Button onClick={importSetup} loading={busy && Boolean(paste)} disabled={!paste.trim()}>
-            Import
-          </Button>
-        </div>
-
-        {msg && (
-          <p className={`text-xs ${msg.tone === 'ok' ? 'text-success' : 'text-danger'}`}>
-            {msg.text}
-          </p>
-        )}
       </div>
-    </Card>
+    </section>
   );
 }

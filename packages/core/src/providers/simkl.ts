@@ -3,7 +3,6 @@ import { createLogger } from '../logger.js';
 import {
   emptyPushResult,
   type ExternalIds,
-  type MediaRef,
   type ProgressEvent,
   type ProviderCapabilities,
   type RatingEvent,

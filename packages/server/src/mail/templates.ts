@@ -10,10 +10,12 @@ export interface RenderedEmail {
   text: string;
 }
 
-// Mirrors the app's dark theme tokens (packages/web/tailwind.config.js) so emails
-// read as the same product. Every surface sets an explicit color plus a bgcolor
+// Dark email palette. Every surface sets an explicit color plus a bgcolor
 // attribute, so clients that ignore CSS backgrounds (Outlook) still render dark.
-const BRAND = '#7c3aed';
+const BRAND = '#ff5c8a';
+// Button text on BRAND; white falls short of 4.5:1 on this accent.
+const ON_BRAND = '#1a0a10';
+const LINK = '#ff8fb0';
 const INK = '#e7e7ea';
 const MUTED = '#a1a1aa';
 const FAINT = '#71717a';
@@ -37,7 +39,7 @@ function layout(parts: LayoutParts): string {
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 4px">
          <tr><td bgcolor="${BRAND}" style="border-radius:8px;background:${BRAND}">
            <a href="${cta.url}" target="_blank"
-              style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px">
+              style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:15px;font-weight:600;color:${ON_BRAND};text-decoration:none;border-radius:8px">
              ${cta.label}
            </a>
          </td></tr>
@@ -46,7 +48,7 @@ function layout(parts: LayoutParts): string {
   const fallbackLink = cta
     ? `<p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:${FAINT};word-break:break-all">
          Or paste this link into your browser:<br>
-         <a href="${cta.url}" style="color:#a78bfa;text-decoration:underline">${cta.url}</a>
+         <a href="${cta.url}" style="color:${LINK};text-decoration:underline">${cta.url}</a>
        </p>`
     : '';
 

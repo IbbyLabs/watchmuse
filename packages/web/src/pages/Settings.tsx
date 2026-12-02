@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
-import { Button, Card, Field, Input, Pill, Select } from '../components/ui.tsx';
+import { Button, ConfirmSheet, Field, Input, Notice, Pill, Select } from '../components/ui.tsx';
 import { IconLogout } from '../components/icons.tsx';
 
 export function Settings() {
@@ -16,16 +16,23 @@ export function Settings() {
   };
 
   return (
-    <div>
-      <header className="mb-6">
-        <h1 className="text-xl font-semibold text-ink">Settings</h1>
+    <div className="page-stack">
+      <header className="page-head">
+        <div>
+          <h1>Settings</h1>
+        </div>
       </header>
 
-      <Card className="divide-y divide-border">
-        <Row label="Email" value={user?.email ?? '—'} />
-        <Row label="Username" value={user?.username ?? '—'} />
-        {user?.isAdmin && <Row label="Role" value="Admin" />}
-      </Card>
+      <section className="panel" aria-labelledby="account-h">
+        <div className="panel-head">
+          <h2 id="account-h">Account</h2>
+        </div>
+        <dl className="kv">
+          <Row label="Email" value={user?.email ?? 'Not set'} />
+          <Row label="Username" value={user?.username ?? 'Not set'} />
+          {user?.isAdmin && <Row label="Role" value="Admin" />}
+        </dl>
+      </section>
 
       <LlmSettings />
 
@@ -36,11 +43,35 @@ export function Settings() {
 
       <ChangePassword />
 
-      <div className="mt-8">
+      <div>
         <Button variant="secondary" onClick={logout}>
-          <IconLogout /> Sign out
+          <IconLogout /> Sign Out
         </Button>
       </div>
+    </div>
+  );
+}
+
+type Msg = { tone: 'ok' | 'err'; text: string };
+
+/** A save or test result under a form, announced as it appears. */
+function Result({ msg }: { msg: Msg | null }) {
+  if (!msg) return null;
+  return (
+    <p role={msg.tone === 'ok' ? 'status' : 'alert'} className={`status-line ${msg.tone === 'ok' ? 'up' : 'down'}`}>
+      {msg.text}
+    </p>
+  );
+}
+
+function PresetChips({ presets, onPick }: { presets: Record<string, string>; onPick: (url: string) => void }) {
+  return (
+    <div className="chips form-chips">
+      {Object.entries(presets).map(([label, url]) => (
+        <button key={label} type="button" onClick={() => onPick(url)}>
+          {label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -61,8 +92,9 @@ function LlmSettings() {
   const [baseUrl, setBaseUrl] = useState('');
   const [model, setModel] = useState('');
   const [apiKey, setApiKey] = useState('');
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     void api.get<AiStatus>('/api/ai').then((s) => {
@@ -111,50 +143,38 @@ function LlmSettings() {
     setModel('');
     setApiKey('');
     setMsg(null);
+    setConfirming(false);
   }
 
   return (
-    <section className="mt-8">
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="text-sm font-semibold text-ink">AI recommendations</h2>
-        {status?.configured ? (
-          <Pill tone="success">Connected</Pill>
-        ) : (
-          <Pill tone="neutral">Optional</Pill>
-        )}
+    <section className="panel" aria-labelledby="ai-h">
+      <div className="panel-head">
+        <div className="panel-title">
+          <h2 id="ai-h">AI Recommendations</h2>
+          {status?.configured ? <Pill tone="success">Connected</Pill> : <Pill tone="neutral">Optional</Pill>}
+        </div>
       </div>
-      <Card className="p-5">
-        <p className="mb-4 text-xs text-faint">
-          Bring your own OpenAI-compatible key (OpenRouter, or a local model) to enable smarter
-          re-ranking and natural-language catalogs. Everything works without it.
-        </p>
-        <div className="space-y-4">
+      <div className="panel-body">
+        <div className="stack">
+          <p className="muted small">
+            Bring your own OpenAI-compatible key (OpenRouter, or a local model) to enable smarter
+            re-ranking and natural-language catalogs. Everything works without it.
+          </p>
           <Field label="Base URL" hint="OpenAI-compatible endpoint.">
             <Input
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="https://openrouter.ai/api/v1"
-              className="font-mono text-xs"
+              className="mono"
             />
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {Object.entries(PRESETS).map(([label, url]) => (
-                <button
-                  key={url}
-                  type="button"
-                  onClick={() => setBaseUrl(url)}
-                  className="rounded-full bg-elevated px-2.5 py-0.5 text-xs text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-surface"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
           </Field>
+          <PresetChips presets={PRESETS} onPick={setBaseUrl} />
           <Field label="Model">
             <Input
               value={model}
               onChange={(e) => setModel(e.target.value)}
               placeholder="anthropic/claude-3.5-haiku"
-              className="font-mono text-xs"
+              className="mono"
             />
           </Field>
           <Field
@@ -173,13 +193,10 @@ function LlmSettings() {
               autoComplete="off"
             />
           </Field>
-          {msg && (
-            <p className={`text-sm ${msg.tone === 'ok' ? 'text-success' : 'text-danger'}`}>
-              {msg.text}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
+          <Result msg={msg} />
+          <div className="btn-row">
             <Button
+              variant="secondary"
               onClick={save}
               loading={busy}
               disabled={!baseUrl || !model || (!apiKey && !status?.configured)}
@@ -191,14 +208,25 @@ function LlmSettings() {
                 <Button variant="secondary" onClick={test} loading={busy}>
                   Test
                 </Button>
-                <Button variant="danger" onClick={clear}>
+                <Button variant="danger" onClick={() => setConfirming(true)}>
                   Remove
                 </Button>
               </>
             )}
           </div>
         </div>
-      </Card>
+      </div>
+      {confirming && (
+        <ConfirmSheet
+          title="Remove AI Key?"
+          confirmLabel="Remove Key"
+          onConfirm={clear}
+          onClose={() => setConfirming(false)}
+        >
+          Watchmuse deletes the saved endpoint, model and key. Catalogs described with AI fall back to
+          your top picks, and everything else keeps working.
+        </ConfirmSheet>
+      )}
     </section>
   );
 }
@@ -222,7 +250,7 @@ interface RegionOption {
 function WatchRegionSettings() {
   const [region, setRegion] = useState<WatchRegion | null>(null);
   const [options, setOptions] = useState<RegionOption[]>([]);
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -260,18 +288,20 @@ function WatchRegionSettings() {
   const effective = nameOf(region?.effective ?? null);
 
   return (
-    <section className="mt-8">
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="text-sm font-semibold text-ink">Streaming country</h2>
-        {region?.chosen ? <Pill tone="success">Chosen</Pill> : <Pill tone="neutral">Detected</Pill>}
+    <section className="panel" aria-labelledby="region-h">
+      <div className="panel-head">
+        <div className="panel-title">
+          <h2 id="region-h">Streaming Country</h2>
+          {region?.chosen ? <Pill tone="success">Chosen</Pill> : <Pill tone="neutral">Detected</Pill>}
+        </div>
       </div>
-      <Card className="p-5">
-        <p className="mb-4 text-xs text-faint">
-          Streaming availability differs by country, so catalogs that filter on where a title
-          streams need to know yours. It is worked out from where your requests come from, which a
-          VPN or a trip abroad will get wrong. Set it here to pin it.
-        </p>
-        <div className="space-y-4">
+      <div className="panel-body">
+        <div className="stack">
+          <p className="muted small">
+            Streaming availability differs by country, so catalogs that filter on where a title
+            streams need to know yours. It is worked out from where your requests come from, which a
+            VPN or a trip abroad will get wrong. Set it here to pin it.
+          </p>
           <Field label="Country">
             <Select
               value={region?.chosen ?? ''}
@@ -290,24 +320,18 @@ function WatchRegionSettings() {
               ))}
             </Select>
           </Field>
-          <p className="text-xs text-faint">
+          <p className="hint">
             {effective
               ? `Answering availability for ${effective}.`
               : 'No country known yet. Open Watchmuse in Stremio, or pick one above.'}
           </p>
           {options.length === 0 && (
-            <p className="text-xs text-faint">
-              This server has no TMDB key, so streaming availability is unavailable.
-            </p>
+            <p className="hint">This server has no TMDB key, so streaming availability is unavailable.</p>
           )}
-          {msg && (
-            <p className={`text-xs ${msg.tone === 'ok' ? 'text-success' : 'text-danger'}`}>
-              {msg.text}
-            </p>
-          )}
-          <p className="text-xs text-faint">Streaming availability data provided by JustWatch.</p>
+          <Result msg={msg} />
+          <p className="hint">Streaming availability data provided by JustWatch.</p>
         </div>
-      </Card>
+      </div>
     </section>
   );
 }
@@ -326,8 +350,9 @@ function ArtworkSettings() {
   const [status, setStatus] = useState<ArtworkStatus | null>(null);
   const [template, setTemplate] = useState('');
   const [sample, setSample] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     void api.get<ArtworkStatus>('/api/artwork').then((s) => {
@@ -377,26 +402,25 @@ function ArtworkSettings() {
     setTemplate('');
     setSample(null);
     setMsg(null);
+    setConfirming(false);
   }
 
   return (
-    <section className="mt-8">
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="text-sm font-semibold text-ink">Custom artwork</h2>
-        {status?.configured ? (
-          <Pill tone="success">Custom</Pill>
-        ) : (
-          <Pill tone="neutral">Optional</Pill>
-        )}
+    <section className="panel" aria-labelledby="artwork-h">
+      <div className="panel-head">
+        <div className="panel-title">
+          <h2 id="artwork-h">Custom Artwork</h2>
+          {status?.configured ? <Pill tone="success">Custom</Pill> : <Pill tone="neutral">Optional</Pill>}
+        </div>
       </div>
-      <Card className="p-5">
-        <p className="mb-4 text-xs text-faint">
-          Show ratings on your catalog posters by pointing them at a poster service. XRDB needs no
-          key and works as soon as you save it; RatingPosterDB needs your own key. Leave this blank
-          for plain TMDB posters. Titles the template cannot key, such as one with no IMDb id, keep
-          their TMDB poster.
-        </p>
-        <div className="space-y-4">
+      <div className="panel-body">
+        <div className="stack">
+          <p className="muted small">
+            Show ratings on your catalog posters by pointing them at a poster service. XRDB needs no
+            key and works as soon as you save it; RatingPosterDB needs your own key. Leave this blank
+            for plain TMDB posters. Titles the template cannot key, such as one with no IMDb id, keep
+            their TMDB poster.
+          </p>
           <Field
             label="Poster URL template"
             hint="Placeholders: {id} (imdb id, tmdb: fallback), {imdb}, {tmdb}, {type}. HTTPS only."
@@ -405,34 +429,18 @@ function ArtworkSettings() {
               value={template}
               onChange={(e) => setTemplate(e.target.value)}
               placeholder="https://your-source/poster/{id}.jpg"
-              className="font-mono text-xs"
+              className="mono"
               autoComplete="off"
               spellCheck={false}
             />
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {Object.entries(ARTWORK_PRESETS).map(([label, url]) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => setTemplate(url)}
-                  className="rounded-full bg-elevated px-2.5 py-0.5 text-xs text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-surface"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
           </Field>
-          {msg && (
-            <p className={`text-sm ${msg.tone === 'ok' ? 'text-success' : 'text-danger'}`}>
-              {msg.text}
-            </p>
-          )}
+          <PresetChips presets={ARTWORK_PRESETS} onPick={setTemplate} />
+          <Result msg={msg} />
           {sample && (
-            <div className="flex items-center gap-3">
+            <div className="sample">
               <img
                 src={sample}
                 alt="Sample poster from your source"
-                className="h-28 w-auto rounded-md border border-border bg-elevated"
                 onError={() =>
                   setMsg({
                     tone: 'err',
@@ -440,13 +448,13 @@ function ArtworkSettings() {
                   })
                 }
               />
-              <p className="text-xs text-faint">
+              <p className="hint">
                 Sample poster for a known title. A broken image means the source or key is wrong.
               </p>
             </div>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={save} loading={busy} disabled={!template}>
+          <div className="btn-row">
+            <Button variant="secondary" onClick={save} loading={busy} disabled={!template}>
               Save
             </Button>
             {status?.configured && (
@@ -454,14 +462,25 @@ function ArtworkSettings() {
                 <Button variant="secondary" onClick={preview} loading={busy}>
                   Preview
                 </Button>
-                <Button variant="danger" onClick={clear}>
+                <Button variant="danger" onClick={() => setConfirming(true)}>
                   Remove
                 </Button>
               </>
             )}
           </div>
         </div>
-      </Card>
+      </div>
+      {confirming && (
+        <ConfirmSheet
+          title="Remove Custom Artwork?"
+          confirmLabel="Remove Artwork"
+          onConfirm={clear}
+          onClose={() => setConfirming(false)}
+        >
+          Watchmuse deletes your saved poster template, and your catalogs go back to plain TMDB
+          posters as Stremio refreshes them. Your catalogs themselves are not changed.
+        </ConfirmSheet>
+      )}
     </section>
   );
 }
@@ -497,10 +516,12 @@ function ChangePassword() {
   };
 
   return (
-    <section className="mt-8">
-      <h2 className="mb-3 text-sm font-semibold text-ink">Change password</h2>
-      <Card className="p-5">
-        <form onSubmit={submit} className="space-y-4">
+    <section className="panel" aria-labelledby="password-h">
+      <div className="panel-head">
+        <h2 id="password-h">Change Password</h2>
+      </div>
+      <div className="panel-body">
+        <form onSubmit={submit} className="stack">
           <Field label="Current password">
             <Input
               type="password"
@@ -531,24 +552,26 @@ function ChangePassword() {
             />
           </Field>
           {done && (
-            <p className="rounded-lg bg-success/15 px-3 py-2 text-sm text-success">
-              Password updated. Other devices have been signed out.
-            </p>
+            <Notice tone="up" role="status">
+              <p>Password updated. Other devices have been signed out.</p>
+            </Notice>
           )}
-          <Button type="submit" loading={loading}>
-            Update password
-          </Button>
+          <div>
+            <Button type="submit" variant="secondary" loading={loading}>
+              Update Password
+            </Button>
+          </div>
         </form>
-      </Card>
+      </div>
     </section>
   );
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between px-4 py-3">
-      <span className="text-sm text-muted">{label}</span>
-      <span className="text-sm text-ink">{value}</span>
+    <div className="kv-row">
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
   );
 }
@@ -570,13 +593,11 @@ function TraktHideSettings() {
       .catch(() => setEnabled(false));
   }, []);
 
-  async function toggle() {
-    if (enabled === null) return;
+  async function set(next: boolean) {
+    if (enabled === null || busy || next === enabled) return;
     setBusy(true);
     try {
-      const r = await api.put<{ enabled: boolean }>('/api/catalogs/trakt-hides', {
-        enabled: !enabled,
-      });
+      const r = await api.put<{ enabled: boolean }>('/api/catalogs/trakt-hides', { enabled: next });
       setEnabled(r.enabled);
     } finally {
       setBusy(false);
@@ -584,23 +605,25 @@ function TraktHideSettings() {
   }
 
   return (
-    <section className="mt-8">
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="text-sm font-semibold text-ink">Dismissals on Trakt</h2>
-        {enabled ? <Pill tone="success">On</Pill> : <Pill tone="neutral">Off</Pill>}
-      </div>
-      <Card className="p-5">
-        <div className="space-y-4">
-          <p className="text-xs text-faint">
-            Hiding a title here normally only affects Watchmuse. Turn this on and it is also hidden
-            from Trakt's recommendations, so it stops being suggested in your other apps too. This
-            writes to your Trakt account, so it stays off until you ask for it.
-          </p>
-          <Button variant="secondary" onClick={toggle} loading={busy} disabled={enabled === null}>
-            {enabled ? 'Stop hiding on Trakt' : 'Also hide on Trakt'}
-          </Button>
+    <section className="panel" aria-labelledby="trakt-hides-h">
+      <div className="panel-head">
+        <h2 id="trakt-hides-h">Dismissals on Trakt</h2>
+        <div className="seg onoff" role="group" aria-label="Also hide dismissed titles on Trakt" aria-busy={busy || undefined}>
+          <button type="button" aria-pressed={enabled === false} disabled={enabled === null} onClick={() => void set(false)}>
+            Off
+          </button>
+          <button type="button" aria-pressed={enabled === true} disabled={enabled === null} onClick={() => void set(true)}>
+            On
+          </button>
         </div>
-      </Card>
+      </div>
+      <div className="panel-body">
+        <p className="muted small">
+          Hiding a title here normally only affects Watchmuse. Turn this on and it is also hidden
+          from Trakt's recommendations, so it stops being suggested in your other apps too. This
+          writes to your Trakt account, so it stays off until you ask for it.
+        </p>
+      </div>
     </section>
   );
 }
