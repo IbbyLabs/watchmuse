@@ -287,7 +287,7 @@ export function Modal({
           <div>
             <h2>{title}</h2>
           </div>
-          <button ref={closeRef} type="button" className="icon-btn tint" aria-label="Close" onClick={onClose}>
+          <button ref={closeRef} type="button" className="icon-btn tint" aria-label="Close" title="Close" onClick={onClose}>
             <IconClose />
           </button>
         </div>

@@ -99,6 +99,7 @@ export function Layout({ children }: { children: ReactNode }) {
             aria-expanded={menu.open}
             aria-controls="nav-menu"
             aria-label={menu.open ? 'Close menu' : 'Menu'}
+            title={menu.open ? 'Close menu' : 'Menu'}
             onClick={() => menu.setOpen((v) => !v)}
           >
             <IconMenu className="i-open" />
