@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/IbbyLabs/watchmuse/compare/v0.3.1...v0.3.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **web:** wrap long names in sheet titles ([92f55e4](https://github.com/IbbyLabs/watchmuse/commit/92f55e4c53ac372bcc2a6a34061a6b264d136ed8))
+
 ## [0.3.1](https://github.com/IbbyLabs/watchmuse/compare/v0.3.0...v0.3.1) (2026-12-02)
 
 
